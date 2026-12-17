@@ -258,7 +258,7 @@ Följande exempel visar en rikare form av digital proveniens. De två rekommende
 {
     ✂️ …
     "id" : "https://kulturarvsdata.se/exem/pel/abc",
-    "type" : "HumanMadeObject",    
+    "type" : "HumanMadeObject",
     ✂️ …
     "recordProvenance" : {
         "id" : "https://kulturarvsdata.se/exem/pel/abc/prov",
@@ -285,7 +285,92 @@ Följande exempel visar en rikare form av digital proveniens. De två rekommende
 }
 ```
 
-@@@ TODO länk till källan, både i /prov och som digital objekt.
+### Länk till källan
+
+#### Postens URL
+
+URL:n för posten hos källan är obligatoriskt, och anges som en del av proveniensdatat, som värde på egenskapen `url` i fältet `sourceRecord`.
+
+Se även <../krav_gen/RecordProvenance.md>
+
+Det är i normalfallet även bra att ange URL:n för källposten i relation till objektet, som Linked Art. Detta anges i så fall som en `LinguisticObject` som objektet är `subject_of`:
+
+```
+{
+    ✂️ …
+    "id" : "https://kulturarvsdata.se/exem/pel/abc",
+    "type" : "HumanMadeObject",
+    ✂️ …
+    "subject_of": [
+        {
+            "type": "LinguisticObject",
+            "digitally_carried_by": [
+                {
+                    "type": "DigitalObject",
+                    "classified_as": [
+                        {
+                            "id": "http://vocab.getty.edu/aat/300264578",
+                            "type": "Type",
+                            "_label": "Webbsida"
+                        }
+                    ],
+                    "format": "text/html",
+                    "access_point": [
+                        {
+                            "id": "https://exempel.org/objekt/abc/about",
+                            "type": "DigitalObject"
+                        }
+                    ]
+                }
+            ]
+        }
+  ]
+    ✂️ …
+}
+
+```
+
+#### Postens övriga identifierare
+
+Själva posten kanske har ytterligare persistenta identifierare i form av URI:er utanför K-samsök och kulturarvsdata.se-domänen.
+
+##### URI:er
+
+Har posten redan en aktuell persistent URI, kan detta anges inom `sourceRecord` som `sameAs`. Värdet kan vara samma som för `url`, om denna URL även är postens persistenta identifieraren. I normalfallet blir detta en http:- eller https:- URI, men övriga URI-schemor såsom urn: eller doi: är också tillåtna här.
+
+##### Utgånga URI:er
+
+Har posten haft en eller fler identifierare som av någon anledning blivit ersatt av den aktuella URI:n, kan dessa anges inom `sourceRecord` som `replaces`. Obs att detta är tvingade om posten ersätter en äldre K-samsök-post på kulturarvsdata.se.
+
+#### Objektets övriga identifierare
+
+##### URI:er
+
+Har objektet redan en aktuell persistent URI, kan detta anges som `equivalent`:
+
+```
+{
+    ✂️ …
+    "id" : "https://kulturarvsdata.se/exem/pel/abc",
+    "type" : "HumanMadeObject",
+    ✂️ …
+    "equivalent": [
+        {
+            "id": "https://exempel.org/objekt/abc",
+            "type": "HumanMadeObject"
+        }
+    ]
+    ✂️ …
+}
+
+```
+
+I normalfallet blir detta en http:- eller https:- URI, men övriga URI-schemor såsom urn: eller doi: är också tillåtna här.
+
+##### Utgånga URI:er
+
+Har objektet haft en eller fler identifierare som av någon anledning blivit ersatt av den aktuella URI:n, kan dessa anges som `replaces`. Obs att detta är tvingade om posten ersätter en äldre K-samsök-post på kulturarvsdata.se.
+
 
 ## 6. Rättighetsmärkning
 
