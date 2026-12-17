@@ -6,7 +6,7 @@ Hur posterna i sig ska vara uppbyggda beskrivs i [informationsmodellen](../infor
 
 ## Innehåll
 
-1. [Tre nivåer av stöd](#1-tre-nivåer-av-stöd)
+1. [Batch eller ändring](#1-batch-eller-ändring)
 2. [Profil och innehållsförhandling](#2-profil-och-innehållsförhandling)
 3. [Batch-endpointen (krav)](#3-batch-endpointen-krav)
 4. [Ändringsflöde och hämtning per post (rekommenderat)](#4-ändringsflöde-och-hämtning-per-post-rekommenderat)
@@ -14,9 +14,9 @@ Hur posterna i sig ska vara uppbyggda beskrivs i [informationsmodellen](../infor
 6. [Registrering och säkerhet](#6-registrering-och-säkerhet)
 7. [Publicerade resurser](#7-publicerade-resurser)
 
-## 1. Tre nivåer av stöd
+## 1. Batch eller ändring
 
-| Nivå | Vad tjänsten erbjuder | Krav | Endpoint |
+| Nivå | Vad som skördas | Krav | Endpoint |
 |---|---|---|---|
 | 1. Batch-skördning | Hela datasetet, sidindelat | **Måste** | `/batch` |
 | 2. Ändringsflöde | Lista över skapade, ändrade, borttagna och flyttade poster, plus hämtning av enskilda poster | **Bör** | `/changes` och en URI per post |
@@ -37,7 +37,7 @@ Profilen omfattar K-samsöks informationsmodell, inklusive RAÄ:s tillägg och [
 
 För `/batch`, varje sida i batchen och varje post-URI gäller:
 
-| Klienten begär | Tjänsten ska |
+| Skördningen begär | Tjänsten ska |
 |---|---|
 | K-samsöks profil | returnera K-samsök-representationen (krav) |
 | Generisk Linked Art-profil (`https://linked.art/ns/v1/linked-art.json`) | antingen stödja den, utan kortformer, eller svara `406 Not Acceptable` |
@@ -97,6 +97,8 @@ Varje lyckad batchskördning räknas som den **fullständiga** aktuella mängden
 
 ### Byte av URI (omdirigering)
 
+**Observera att det är mycket viktigt att säkerställa att posternas URI går att följa över tid. En av nyckelförutsättningarna med länkad data är att kunna lita på att innehåll finns kvar över tid på samma adress.**
+
 Har en post fått ny URI anges den nya posten under sitt nya `id`, och de gamla URI:erna listas i `replaces`. K-samsök skapar då en omdirigering från de gamla URI:erna. Behåll `replaces` i kommande batchar, annars tolkas de gamla URI:erna som borttagna.
 
 ```json
@@ -134,6 +136,8 @@ Så tolkar K-samsök svaret från `/changes`:
 ## 6. Registrering och säkerhet
 
 Endpointens adress registreras manuellt hos RAÄ. Vid registreringen anges vilken nivå tjänsten stödjer, hur ofta den ska skördas och eventuella säkerhetsmekanismer som krävs för åtkomst.
+
+För frågor och dialog om detta kontaktar du ksamsok@raa.se. 
 
 ## 7. Publicerade resurser
 
