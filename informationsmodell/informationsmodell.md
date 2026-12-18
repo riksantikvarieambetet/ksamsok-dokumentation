@@ -24,6 +24,11 @@ Syftet är att ge en sammanhållen beskrivning av hur information uttrycks i K-s
     - [Rekommenderade attribut för objekt](#rekommenderade-attribut-för-objekt)
     - [Minimum Viable Object för vidareleverans till Europeana](#minimum-viable-object-för-vidareleverans-till-europeana)
 5. [Proveniens](#5-proveniens)
+    - [Krav på proveniens](#krav-på-proveniens)
+    - [Fält i proveniensobjektet](#fält-i-proveniensobjektet)
+    - [Proveniensobjektets id](#proveniensobjektets-id)
+    - [Exempel: proveniens vid leverans](#exempel-proveniens-vid-leverans)
+    - [Exempel: proveniens efter skördning](#exempel-proveniens-efter-skördning)
 6. [Rättighetsmärkning](#6-rättighetsmärkning)
     - [Metadata](#metadata)
     - [Media](#media)
@@ -35,7 +40,7 @@ Syftet är att ge en sammanhållen beskrivning av hur information uttrycks i K-s
     - [Exempel](#exempel)
 8. [Klassificering](#8-klassificering)
     - [Mappnings- och leveranskrav](#mappnings--och-leveranskrav)
-9. [Rekommenderade vokabulär](#9-rekommenderade-vokabulär)
+9. [Rekommenderade vokabulärer](#9-rekommenderade-vokabulärer)
     - [K-samsöks krav på vokabulärer](#k-samsöks-krav-på-vokabulärer)
     - [Rekommenderade vokabulärer i K-samsök](#rekommenderade-vokabulärer-i-k-samsök)
 10. [Beskrivning av dataset](#10-beskrivning-av-dataset)
@@ -46,9 +51,9 @@ Syftet är att ge en sammanhållen beskrivning av hur information uttrycks i K-s
 
 Detta kapitel beskriver hur information uttrycks tekniskt vid utbyte med K-samsök. För att förstå övriga kapitel behöver man känna till att JSON-LD är det primära formatet och att informationsmodellen bygger på Linked Art.
 
-Huvudserialiseringsformatet för poster in och ut hos K-samsök är **[JSON-LD](https://json-ld.org/)**. Ett [OpenAPI schema](../../api/index.md#openapi-schema) definierar dokumentstrukturen för kompatibilitet med generiska JSON-ramverk.
+Huvudserialiseringsformatet för poster in och ut hos K-samsök är **[JSON-LD](https://json-ld.org/)**. Ett [OpenAPI-schema](../api/index.md#7-publicerade-resurser) och ett JSON Schema-paket definierar dokumentstrukturen för kompatibilitet med generiska JSON-ramverk.
 
-Vid konsumtion av data från K-samsök kan i framtiden även andra anpassade svarsformat förekomma hos utdata, beroende på vilket API man anropar. __Nuvarande dokumentation beskriver endast leverans, ej konsumtion av data.__ 
+Vid konsumtion av data från K-samsök kan i framtiden även andra anpassade svarsformat förekomma hos utdata, beroende på vilket API man anropar. __Nuvarande dokumentation beskriver främst leverans, inte konsumtion av data.__ 
 
 ### JSON-LD context
 
@@ -71,11 +76,17 @@ Obs att medan JSON-LD tillåter att `@context` kan förekomma som en http-header
 
 ### `Content-Type` och `profile` vid konsumtion
 
-När K-samsöks Linked Art-API anropas sätts `Content-Type` [i linje med Linked Art](https://linked.art/api/1.0/json-ld/#media-type) till strängen `application/ld+json;profile="https://linked.art/ns/v1/linked-art.json"`.
+När K-samsöks Linked Art-API anropas sätts `Content-Type` [i linje med Linked Art](https://linked.art/api/1.0/json-ld/#media-type) till strängen `application/ld+json;profile="https://linked.art/ns/v1/linked-art.json"`. Utdata följer alltså den generiska Linked Art-profilen och innehåller inga kortformer.
 
 ### `Content-Type` och `profile` vid skördning
 
-Eftersom K-samsök introducerar vissa grammatiska specialiseringar vid skördning används en annan `profile` för skördnings-requests. Läs mer om detta i [skördningsspecifikationen](../../api/index.md#specifikation). 
+Eftersom K-samsök introducerar vissa grammatiska specialiseringar vid skördning, bland annat [kortformer](#2-kortformer), används en egen profil vid skördning:
+
+```
+application/ld+json;profile="https://kulturarvsdata.se/resurser/linkedart/v1/profile"
+```
+
+Profil-URI:n identifierar representationen och får inte ersätta kontexterna i `@context`. Läs mer om innehållsförhandlingen i [skördnings-API:t](../api/index.md#2-profil-och-innehållsförhandling).
 
 ## 2. Kortformer
 
@@ -87,15 +98,22 @@ Partners kan använda de här attributen i inskickade poster, men poster som pub
 
 Kortformer bör inte användas tillsammans med sin expanderade motsvarighet i samma objekt (nod). Om det expanderade värdet redan är tillgängligt kommer kortformsvärdet att ignoreras för det objektet. Om en kortform inte kan tolkas på ett otvetydigt sätt kommer posten fortfarande att accepteras, men kortformen kommer inte att expanderas och utelämnas ur den expanderade formen. 
 
-Kortformer i strängar som stödjer angivande av språk använder suffixformen `text @code`. Tolkningen av `@` som en språktagg sker bara om det föregås av ett mellanslag och avslutar strängen. Till exempel betyder `"Ben Hur @en"` att texten `Ben Hur` är på engelska; `"Ben Hur@en"` betraktas som enbart text. 
+Följande kortformer stöds. De kan anges på alla entiteter (`CRMEntity`), se även [referensdiagrammet](modeldiagram.md#prop-crmentity-_primary-name).
+
+| Kortform | Värde | Expanderas till |
+|---|---|---|
+| `_primaryName` | sträng, högst en per entitet | ett `Name` i `identified_by`, klassificerat som [aat:300404670](http://vocab.getty.edu/aat/300404670) (primärt namn) |
+| `_description` | sträng, högst en per entitet | ett `LinguisticObject` i `referred_to_by`, klassificerat som [aat:300435416](http://vocab.getty.edu/aat/300435416) (beskrivning) |
+| `_classifications` | lista av strängar | en `Type`-referens i `classified_as` per värde. Värdena ska vara fullständiga URI:er eller CURIE:er med prefixet `aat:`; ogiltiga värden ignoreras |
+
+Exempel: `"_primaryName": "Arumbayafetisch @sv"` och `"_classifications": ["aat:300047498"]`.
+
+Kortformer i strängar som stödjer angivande av språk (`_primaryName` och `_description`) använder suffixformen `text @code`. Tolkningen av `@` som en språktagg sker bara om det föregås av ett eller flera blanktecken och avslutar strängen. Till exempel betyder `"Ben Hur @en"` att texten `Ben Hur` är på engelska; `"Ben Hur@en"` betraktas som enbart text. 
 
 Okända språkkoder ignoreras.
 
 
 ## 3. Identitet
-
-Exempel på de identitetsuttryck som beskrivs nedan finns i [Exempelbanken](../exempel/id.md).
-
 
 ### Introduktion till identiteter i K-samsök
 
@@ -113,8 +131,8 @@ __Exempel:__ en företeelse som endast har relevans för ETT objekt och som inge
 
 De persistenta objekten i sin tur indelas inom K-samsök i två undertyper:
 
-- **Kulturarvsdata-objekt**: Objekt med persistenta URI:er vars domän är `kulturarvsdata.se`. Se [Identitet för Kulturarvsdata-objekt](#kad) nedan. 
-- **Andra persistenta objekt**: Objekt med persistenta URI:er som ligger utanför kulturarvsdata-domänen. Se [Identitet för andra persistenta objekt](#ext) nedan. 
+- **Kulturarvsdata-objekt**: Objekt med persistenta URI:er vars domän är `kulturarvsdata.se`. Se [Identitet för Kulturarvsdata-objekt](#identitet-för-kulturarvsdata-objekt) nedan. 
+- **Andra persistenta objekt**: Objekt med persistenta URI:er som ligger utanför kulturarvsdata-domänen. Se [Identitet för andra persistenta objekt](#identitet-för-andra-persistenta-objekt) nedan. 
 
 ### Identitet för Kulturarvsdata-objekt
 
@@ -227,11 +245,48 @@ K-samsök har ett antal obligatoriska attribut för objekt för enhetlig hanteri
 
 ### Introduktion
 
-Detta kapitel beskriver hur information om datats ursprung, ägarskap, licensiering och källsystem uttrycks i K-samsök. Proveniensinformationen gör det möjligt att spåra var metadata kommer från, när den skapades eller uppdaterades samt under vilka villkor den får återanvändas.
+Detta kapitel beskriver hur information om postens ursprung, licensiering och källsystem uttrycks i K-samsök. Proveniensinformationen gör det möjligt att spåra var en post kommer från, när källposten skapades eller ändrades och under vilka villkor metadatan får återanvändas.
 
-#### RecordProvenance: Exempel
+Proveniensen anges i attributet `record_provenance`, som har ett `RecordProvenance`-objekt som värde. Termerna definieras i [K-samsöks `@context`](https://kulturarvsdata.se/resurser/linkedart/v1/raa.json), som därför måste finnas med i postens `@context` (se [JSON-LD context](#json-ld-context)).
 
-Följande exempel visar den minimala formen av den digitala proveniensen (`RecordProvenance`) för ett persistent objekt. Samtliga fält i exemplet är obligatoriska.
+👉 Komplett informationsmodell: [RecordProvenance](modeldiagram.md#class-record-provenance) och [SourceRecord](modeldiagram.md#class-source-record).
+
+### Krav på proveniens
+
+- **Alla persistenta objekt måste ha proveniens.** Varje objekt vars `id` är en [persistent URI](#introduktion-till-identiteter-i-k-samsök) ska ha ett `record_provenance`.
+- **Icke-persistenta objekt och referenser ska inte ha proveniens.** Proveniens anges inte på [objekt utan persistent id](#identitet-för-icke-persistenta-objekt) och inte heller på [referenser](#referenser-till-andra-objekt) till andra objekt.
+
+### Fält i proveniensobjektet
+
+| Fält | Krav | Beskrivning |
+|---|---|---|
+| `id` | Obligatoriskt | Det beskrivna objektets `id` med path-segmentet `/prov` tillagt, se [nedan](#proveniensobjektets-id). |
+| `type` | Obligatoriskt | Alltid `RecordProvenance`. |
+| `license` | Obligatoriskt | Licensen för postens metadata. Värdet är alltid `http://creativecommons.org/publicdomain/zero/1.0/` (CC0), se [Rättighetsmärkning](#6-rättighetsmärkning). |
+| `sourceRecord` | Obligatoriskt | Information om källposten i datapartnerns system, se nedan. |
+| `provider` | Ska inte levereras | Datapartnern som levererat posten. Autogenereras av RAÄ vid skördning. |
+| `ingestedAt` | Ska inte levereras | Tidpunkten då posten lästes in i K-samsök. Autogenereras av RAÄ vid skördning. |
+
+
+`sourceRecord` är ett objekt av typen `SourceRecord` med följande fält:
+
+| Fält | Krav | Beskrivning |
+|---|---|---|
+| `type` | Obligatoriskt | Alltid `SourceRecord`. |
+| `url` | Obligatoriskt | Länk till källposten hos datapartnern. |
+| `dateCreated` | Starkt rekommenderat | När *källposten* skapades i datapartnerns system. |
+| `dateModified` | Starkt rekommenderat | När *källposten* senast ändrades i datapartnerns system. K-samsök använder värdet som ändringstid vid inkrementell skördning. |
+
+
+Observera att `dateCreated` och `dateModified` beskriver källposten, inte K-samsök-postens metadata.
+
+### Proveniensobjektets id
+
+`RecordProvenance`-objektet har en förutsägbar lexikal identitet: det beskrivna objektets `id` med path-segmentet `/prov` tillagt. Om objektets `id` är `https://kulturarvsdata.se/exem/pel/abc` blir proveniensobjektets `id` således `https://kulturarvsdata.se/exem/pel/abc/prov`.
+
+### Exempel: proveniens vid leverans
+
+Följande exempel visar proveniensen så som datapartnern levererar den, med de obligatoriska fälten och de rekommenderade datumen.
 
 ```
 {
@@ -239,20 +294,26 @@ Följande exempel visar den minimala formen av den digitala proveniensen (`Recor
     "id" : "https://kulturarvsdata.se/exem/pel/abc",
     "type" : "HumanMadeObject",    
     ✂️ …
-    "recordProvenance" : {
+    "record_provenance" : {
         "id" : "https://kulturarvsdata.se/exem/pel/abc/prov",
-        "type" "RecordProvenance",
+        "type" : "RecordProvenance",
         "license" : "http://creativecommons.org/publicdomain/zero/1.0/",
-        "source_record" : {
+        "sourceRecord" : {
             "type" : "SourceRecord",
-            "url" :  "https://exempel.org/objekt#abc" 
+            "url" :  "https://exempel.org/objekt#abc",
+            "dateCreated" : "2021-02-03T00:00:00",
+            "dateModified" : "2022-03-04T00:00:00"
         }
     }
     ✂️ …
 }
 ```
 
-Följande exempel visar en rikare form av digital proveniens. De två rekommenderade (icke-obligatoriska) fälten `dateCreated` och `dateModified` är angivna. Två icke-obligatoriska fält som RAÄ autogenererar vid skördning — `about` och `provider` —  är också angivna, och korrekt uttryckta som [referenser](#ref).
+Notera att attributnamnen följer [K-samsöks `@context`](https://kulturarvsdata.se/resurser/linkedart/v1/raa.json): `record_provenance` skrivs med understreck medan `sourceRecord`, `dateCreated`, `dateModified` och `ingestedAt` skrivs i camelCase.
+
+### Exempel: proveniens efter skördning
+
+Efter skördning har RAÄ lagt till `provider`, uttryckt som en [referens](#referenser-till-andra-objekt), och `ingestedAt`. Så här kan samma proveniens se ut i K-samsök. Dessa två fält ska alltså *inte* finnas med i leveransen.
 
 ```
 {
@@ -260,25 +321,21 @@ Följande exempel visar en rikare form av digital proveniens. De två rekommende
     "id" : "https://kulturarvsdata.se/exem/pel/abc",
     "type" : "HumanMadeObject",    
     ✂️ …
-    "recordProvenance" : {
+    "record_provenance" : {
         "id" : "https://kulturarvsdata.se/exem/pel/abc/prov",
-        "type" "RecordProvenance",
+        "type" : "RecordProvenance",
         "license" : "http://creativecommons.org/publicdomain/zero/1.0/",
-        "about" : { 
-            "id" : "https://kulturarvsdata.se/exem/pel/abc",
-            "type" : "HumanMadeObject"
-            "_label" : "Referens till objektet som denna proviniensinformation gäller för"
-        },
         "provider" : {
             "id" : "https://kulturarvsdata.se/exem",
-            "type" : "Group"
-            "_label" : "Referens till objektsägaren med ett kulturarvsdata-id"
-        }
-        "source_record" : {
+            "type" : "Group",
+            "_label" : "Referens till datapartnern som levererat posten"
+        },
+        "ingestedAt" : "2026-12-18T03:15:00",
+        "sourceRecord" : {
             "type" : "SourceRecord",
+            "url" :  "https://exempel.org/objekt#abc",
             "dateCreated" : "2021-02-03T00:00:00",
-            "dateModified" : "2022-03-04T00:00:00",
-            "url" :  "https://exempel.org/objekt#abc" 
+            "dateModified" : "2022-03-04T00:00:00"
         }
     }
     ✂️ …
@@ -297,26 +354,22 @@ All information som levereras till K-samsök ska vara försedd med tydlig inform
 
 All metadata ska licensieras enligt [CC0 1.0 Universal](http://creativecommons.org/publicdomain/zero/1.0/).
 
-I och med att sådana rättighetsmärkningar handlar om postens innehåll snarare än den kulturarvsresurs den beskriver, ligger den i proveniensstycket, som beskriver just posten med hjälp av schema.org:
+I och med att sådana rättighetsmärkningar handlar om postens innehåll snarare än den kulturarvsresurs den beskriver, ligger den i [proveniensstycket](#5-proveniens), som beskriver just posten. Licensen anges som en URI-sträng i attributet `license` (som i K-samsöks `@context` motsvarar `schema:license`):
 
 ```
 ✂️…️
-"recordProvenance": {
+"record_provenance": {
    	"id": "https://kulturarvsdata.se/exem/pel/lic/prov",
-   	"type": "https://schema.org/DigitalDocument",
+   	"type": "RecordProvenance",
+   	"license": "http://creativecommons.org/publicdomain/zero/1.0/",
    	✂️…️
-   	"https://schema.org/license": {
-   		"id": "http://creativecommons.org/publicdomain/zero/1.0/",
-   		"type": "Type",
-   		"_label": "Public Domain"
-   	}
 }
 ✂️…️
 ```
 
 ### Media
 
-All media ska ha en licensmärkning. K-samsök använder [Creative Commons](https://creativecommons.org/) och [Rights Statements](https://rightsstatements.org/) som godkända licenser enligt [K-samsöks rättighetsmodell](#rättighetsmodell).
+All media ska ha en licensmärkning. K-samsök använder [Creative Commons](https://creativecommons.org/) och [Rights Statements](https://rightsstatements.org/) som godkända licenser enligt [K-samsöks rättighetsmodell](#k-samsöks-rättighetsmodell).
 
 Detta förekommer inte på bäraren – den fysiska boken/bilden eller den digitala filen – utan på den abstrakta nivån för själva informationsobjektet, dvs `LinguisticObject` för text, `VisualItem` (motivet) för bilder, osv. Om man t.ex. har en digital bild med licensen CC BY beskrivs den som bärare för ett motiv, som i sin tur är föremål för (`subject_to`) en rättighet av typen CC BY:
 
@@ -383,7 +436,7 @@ URI: [http://creativecommons.org/publicdomain/zero/1.0/](http://creativecommons.
 
 ##### Creative Commons
 
-En informationsförvaltare kan märka upp informationen med de sex Creative Commons licenserna där ”Creative Commons Attribution 4.0 International (CC BY 4.0)” är satt som standard. Läs mer om Creative Commons på http://www.creativecommons.se. 
+En informationsförvaltare kan märka upp informationen med de sex Creative Commons licenserna där ”Creative Commons Attribution 4.0 International (CC BY 4.0)” är satt som standard. Läs mer om Creative Commons på [creativecommons.se](http://www.creativecommons.se). 
 
 Licenserna är:
 
@@ -470,7 +523,7 @@ Kulturarvsresurser – och andra företeelser! – kan identifieras av namn elle
 
 Namn ska ha ett tillhörande `language`-attribut som anger språket.
 
-Se även [kortformer](#kortformer), där primära namn / preferred terms även kan uttryckas.
+Se även [kortformer](#2-kortformer): det primära namnet kan anges förenklat med `_primaryName`.
 
 ### Identifierare
 
@@ -493,11 +546,14 @@ Identifierare funkar på samma sätt som namn, fast primärt icke-lexikala såda
 
 ### Exempel
 
-I följande exempel beskrivs ett föremål som har både ett namn och en identifierare – bägge två som värde för attributet `identified_by` – och en kort beskrivande text på `subject_of`:
+I följande exempel beskrivs ett föremål som har både ett namn och en identifierare – bägge två som värde för attributet `identified_by` – och en kort beskrivande text på `referred_to_by`. Beskrivningen motsvarar den expanderade formen av kortformen `_description`:
 
 ```
 {
-	"@context": "https://linked.art/ns/v1/linked-art.json",
+	"@context": [
+		"https://linked.art/ns/v1/linked-art.json",
+		"https://kulturarvsdata.se/resurser/linkedart/v1/raa.json"
+	],
 	"id": "https://kulturarvsdata.se/exem/pel/figur",
 	"type": "HumanMadeObject",
 	"_label": "Arumbayafetisch",
@@ -508,11 +564,11 @@ I följande exempel beskrivs ett föremål som har både ett namn och en identif
 			"_label": "Fetischfigurer"
 		}
 	],
-	"subject_of": [
+	"referred_to_by": [
 		{
 			"type": "LinguisticObject",
 			"_label": "beskrivande anteckning",
-			"content": "Fetischfigur av Arumbayafolket från Sydamerika. Ena örat är sönderslaget."
+			"content": "Fetischfigur av Arumbayafolket från Sydamerika. Ena örat är sönderslaget.",
 			"classified_as": [
 				{
 					"id": "http://vocab.getty.edu/aat/300435416",
@@ -551,7 +607,7 @@ I följande exempel beskrivs ett föremål som har både ett namn och en identif
 		},
 		{
 			"type": "Identifier",
-			"content": "978-0-416-83450-5",
+			"content": "1903.12.0045",
 			"_label": "Museets accessionsnummer",
 			"classified_as": [
 				{
@@ -592,7 +648,7 @@ En term från en kontrollerad vokabulär ska anges i `classified_as`, inte i `ty
 
 Att ange `classified_as` som pekar till ett begrepp eller en term mha dess URI är i normalfallet inte ett krav hos K-samsök. Men det är starkt, *starkt* rekommenderat! Datamängder som saknar klassificeringar begränsar datats värde, och kommer att få väldigt låga kvalitetsbetyg av just denna anledning. Att ange `language` för textfält är dock ett krav.
 
-`classified_as` och `language` med värden som är URI:er ska alltid formuleras som [referenser](#ref).
+`classified_as` och `language` med värden som är URI:er ska alltid formuleras som [referenser](#referenser-till-andra-objekt).
 
 T.ex. om man vill beskriva ett kamfodral med hjälp av termen hos Getty AAT – [aat:300423476](http://vocab.getty.edu/aat/300423476) "comb cases" (kamfodral):
 
@@ -754,7 +810,7 @@ Använd:
 
 `represents_instance_of_type` ska uttryckas på ett `VisualItem`, inte direkt på den fysiska eller digitala bärare som visar motivet.
 
-## 9. Rekommenderade vokabulär
+## 9. Rekommenderade vokabulärer
 
 ### Introduktion
 
@@ -774,9 +830,9 @@ Se även: [Namn](#namn)
 
 ### Rekommenderade vokabulärer i K-samsök
 
-En punkt där K-samsök skiljer sig från Linked Art är plattformens krav på vilka vokabulärer som ska användas. Linked Art använder i första hand [Getty AAT](https://vocab.getty.edu/aat/). Hos K-samsök föredrar vi även primärt Getty AAT för att så mycket som möjligt behålla kompatibilitet med övriga Linked Art-tillämpningar; men scope:et för K-samsök sträcker sig mycket bredare än Linked Arts fokus på konst, och många viktiga begrepp för kulturarvet i stort och specifika ämnen såsom arkeologi m.fl. saknas. Därför tillåter K-samsök begrepp från övriga rekommenderade vokabulärer, där Getty AAT inte är lämplig. Dessa rekommenderade vokabulärer och begrepp kureras och sammanställs i tjänsten Network of Terms. Den innehåller för närvarande:
+En punkt där K-samsök skiljer sig från Linked Art är plattformens krav på vilka vokabulärer som ska användas. Linked Art använder i första hand [Getty AAT](https://www.getty.edu/research/tools/vocabularies/aat/). Hos K-samsök föredrar vi även primärt Getty AAT för att så mycket som möjligt behålla kompatibilitet med övriga Linked Art-tillämpningar; men scope:et för K-samsök sträcker sig mycket bredare än Linked Arts fokus på konst, och många viktiga begrepp för kulturarvet i stort och specifika ämnen såsom arkeologi m.fl. saknas. Därför tillåter K-samsök begrepp från övriga rekommenderade vokabulärer, där Getty AAT inte är lämplig. Dessa rekommenderade vokabulärer och begrepp kureras och sammanställs i tjänsten Network of Terms. Den innehåller för närvarande:
 
-- Rättighetsmärkningar ur [K-samsöks rättighetsmodell](#rättighetsmodell):
+- Rättighetsmärkningar ur [K-samsöks rättighetsmodell](#k-samsöks-rättighetsmodell):
 	- [PD Mark](http://creativecommons.org/publicdomain/mark/1.0/)
 	- [CC0](http://creativecommons.org/publicdomain/zero/1.0/)
 	- [CC BY](http://creativecommons.org/licenses/by/4.0/)
@@ -788,7 +844,7 @@ En punkt där K-samsök skiljer sig från Linked Art är plattformens krav på v
 	- [In Copyright](http://rightsstatements.org/vocab/InC/1.0/)
 	- [In Copyright Orphan Work (EU)](http://rightsstatements.org/vocab/InC-OW-EU/1.0/)
 	- [In Copyright Educational Use Permitted](http://rightsstatements.org/vocab/InC-EDU/1.0/)
-- [Getty AAT](https://vocab.getty.edu/aat/)
+- [Getty AAT](https://www.getty.edu/research/tools/vocabularies/aat/)
 - [PeriodO](https://perio.do/) för periodisering
 - [GeoNames](http://www.geonames.org/) för platser och geografiska indelningar
 - Runologiska begrepp:
@@ -829,7 +885,7 @@ En punkt där K-samsök skiljer sig från Linked Art är plattformens krav på v
 K-samsök levererar metadata till bl a det gemensamma europeiska dataområdet för kulturarv (Europeana), [Sveriges dataportal](https://www.dataportal.se/) och [European data](https://data.europa.eu/). För att datamängderna som levereras ska vara hittbara för användare krävs information om deras innehåll och proveniens. Beskrivningen är baserad på DCAT-AP SE (och Europeana datasheets ?).
 
 ### Obligatoriska attribut
-@@@ Preliminär lista, behöver dubbelkollas och anpasses till Linked Art-termer
+@@@ Preliminär lista, behöver dubbelkollas och anpassas till Linked Art-termer
 
 - Title
 - Publisher
@@ -846,6 +902,6 @@ K-samsök levererar metadata till bl a det gemensamma europeiska dataområdet f�
 
 - Access - var kommer jag åt datamängden 
 - Keywords - från vokabulär (?)
-- Phone numbre
+- Phone number
 - Address
 - Website
