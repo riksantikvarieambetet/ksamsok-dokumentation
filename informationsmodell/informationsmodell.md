@@ -14,8 +14,7 @@ K-samsöks informationmodell är baserad på [LinkedArt](https://linked.art/), e
 
 1. [Serialiseringsformat](#1-serialiseringsformat)
     - [JSON-LD context](#json-ld-context)
-    - [`Content-Type` och `profile` vid konsumtion](#content-type-och-profile-vid-konsumtion)
-    - [`Content-Type` och `profile` vid skördning](#content-type-och-profile-vid-skördning)
+    - [Profiler vid skördning och konsumtion](#profiler-vid-skördning-och-konsumtion)
 2. [Kortformer](#2-kortformer)
 3. [Identitet](#3-identitet)
     - [Introduktion till identiteter i K-samsök](#introduktion-till-identiteter-i-k-samsök)
@@ -55,7 +54,7 @@ K-samsöks informationmodell är baserad på [LinkedArt](https://linked.art/), e
 
 Detta kapitel beskriver hur information uttrycks tekniskt vid utbyte med K-samsök. För att förstå övriga kapitel behöver man känna till att JSON-LD är det primära formatet och att informationsmodellen bygger på Linked Art.
 
-Huvudserialiseringsformatet för poster in och ut hos K-samsök är **[JSON-LD](https://json-ld.org/)**. Ett [OpenAPI-schema](../api/index.md#7-publicerade-resurser) och ett JSON Schema-paket definierar dokumentstrukturen för kompatibilitet med generiska JSON-ramverk.
+Huvudserialiseringsformatet för poster in och ut hos K-samsök är **[JSON-LD](https://json-ld.org/)**. Ett [OpenAPI-schema](../api/index.md#maskinläsbara-specifikationer) och ett JSON Schema-paket definierar dokumentstrukturen för kompatibilitet med generiska JSON-ramverk.
 
 Vid konsumtion av data från K-samsök kan i framtiden även andra anpassade svarsformat förekomma hos utdata, beroende på vilket API man anropar. __Nuvarande dokumentation beskriver främst leverans, inte konsumtion av data.__ 
 
@@ -78,19 +77,11 @@ Nestade objekt (icke-rotobjekt) behöver inte innehålla `@context`-fältet unde
 Obs att medan JSON-LD tillåter att `@context` kan förekomma som en http-header ("out of band"), kräver K-samsök för både in- och utdata att `@context` explicit anges i dokumentinnehållet.
 
 
-### `Content-Type` och `profile` vid konsumtion
+### Profiler vid skördning och konsumtion
 
-När K-samsöks Linked Art-API anropas sätts `Content-Type` [i linje med Linked Art](https://linked.art/api/1.0/json-ld/#media-type) till strängen `application/ld+json;profile="https://linked.art/ns/v1/linked-art.json"`. Utdata följer alltså den generiska Linked Art-profilen och innehåller inga kortformer.
+Vid skördning begär K-samsök poster enligt K-samsöks egen profil, [`https://kulturarvsdata.se/resurser/linkedart/v1/profile`](https://k2.kulturarvsdata.se/resurser/linkedart/v1/profile). Profilen omfattar den här informationsmodellen, inklusive RAÄ:s tillägg och [kortformer](#2-kortformer). Data som hämtas ut från K-samsök följer i stället den generiska Linked Art-profilen och innehåller inga kortformer.
 
-### `Content-Type` och `profile` vid skördning
-
-Eftersom K-samsök introducerar vissa grammatiska specialiseringar vid skördning, bland annat [kortformer](#2-kortformer), används en egen profil vid skördning:
-
-```
-application/ld+json;profile="https://kulturarvsdata.se/resurser/linkedart/v1/profile"
-```
-
-Profil-URI:n identifierar representationen och får inte ersätta kontexterna i `@context`. Läs mer om innehållsförhandlingen i [skördnings-API:t](../api/index.md#2-profil-och-innehållsförhandling).
+Hur profilerna anges och förhandlas i HTTP-anropen beskrivs i [skördningsspecifikationen](https://k2.kulturarvsdata.se/resurser/linkedart/v1/api/doc/#representation_profiles).
 
 ## 2. Kortformer
 
@@ -432,9 +423,8 @@ Proveniensen anges i attributet `record_provenance`, som har ett `RecordProvenan
 | `type` | Obligatoriskt | Alltid `RecordProvenance`. |
 | `license` | Obligatoriskt | Licensen för postens metadata. Värdet är alltid `http://creativecommons.org/publicdomain/zero/1.0/` (CC0), se [Rättighetsmärkning](#6-rättighetsmärkning). |
 | `sourceRecord` | Obligatoriskt | Information om källposten i datapartnerns system, se nedan. |
-| `provider` | Ska inte levereras | Datapartnern som levererat posten. Autogenereras av RAÄ vid skördning. |
-| `ingestedAt` | Ska inte levereras | Tidpunkten då posten lästes in i K-samsök. Autogenereras av RAÄ vid skördning. |
-
+| `provider` | Utelämnas vid leverans | Datapartnern som levererat posten. Läggs till av RAÄ vid skördning. |
+| `ingestedAt` | Utelämnas vid leverans | Tidpunkten då posten lästes in i K-samsök. Läggs till av RAÄ vid skördning. |
 
 `sourceRecord` är ett objekt av typen `SourceRecord` med följande fält:
 
@@ -443,14 +433,13 @@ Proveniensen anges i attributet `record_provenance`, som har ett `RecordProvenan
 | `type` | Obligatoriskt | Alltid `SourceRecord`. |
 | `url` | Obligatoriskt | Länk till källposten hos datapartnern. |
 | `dateCreated` | Starkt rekommenderat | När *källposten* skapades i datapartnerns system. |
-| `dateModified` | Starkt rekommenderat | När *källposten* senast ändrades i datapartnerns system. K-samsök använder värdet som ändringstid vid inkrementell skördning. |
+| `dateModified` | Starkt rekommenderat | När *källposten* senast ändrades i datapartnerns system. |
 
-
-Observera att `dateCreated` och `dateModified` beskriver källposten, inte K-samsök-postens metadata.
+Observera att `dateCreated` och `dateModified` beskriver källposten, inte K-samsök-postens metadata och inte heller kulturarvsresursen som posten beskriver.
 
 ### Proveniensobjektets id
 
-`RecordProvenance`-objektet har en förutsägbar lexikal identitet: det beskrivna objektets `id` med path-segmentet `/prov` tillagt. Om objektets `id` är `https://kulturarvsdata.se/exem/pel/abc` blir proveniensobjektets `id` således `https://kulturarvsdata.se/exem/pel/abc/prov`.
+`RecordProvenance`-objektet har en förutsägbar identitet: det beskrivna objektets `id` med path-segmentet `/prov` tillagt. Om objektets `id` är `https://kulturarvsdata.se/exem/pel/abc` blir proveniensobjektets `id` således `https://kulturarvsdata.se/exem/pel/abc/prov`.
 
 ### Exempel: proveniens vid leverans
 
