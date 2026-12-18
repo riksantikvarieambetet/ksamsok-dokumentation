@@ -137,7 +137,7 @@ Så tolkar K-samsök svaret från `/changes`:
 
 Endpointens adress registreras manuellt hos RAÄ. Vid registreringen anges vilken nivå tjänsten stödjer, hur ofta den ska skördas och eventuella säkerhetsmekanismer som krävs för åtkomst.
 
-För frågor och dialog om detta kontaktar du ksamsok@raa.se. 
+För frågor och dialog om detta kontaktar du <mailto:ksamsok@raa.se>. 
 
 ## 7. Publicerade resurser
 

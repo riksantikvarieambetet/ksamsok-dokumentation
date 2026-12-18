@@ -6,6 +6,10 @@ Dokumentationen sammanfattar de krav, mönster och rekommendationer som gäller 
 
 Syftet är att ge en sammanhållen beskrivning av hur information uttrycks i K-samsök samt vilka minimikrav som gäller för interoperabilitet och vidareleverans.
 
+## Introduktion
+
+K-samsöks informationmodell är baserad på [LinkedArt](https://linked.art/), en länkad öppen data-modell för att beskriva kulturarv. LinkedArt är en anpassning av CIDOC-CRM, vilket gör den interoperabel med många andra resurser. Som namnet antyder är LinkedArt främst utvecklad för att beskriva konst men också arkiv- och bibliografiskt material. Då K-samsök även innehåller annat material, ex. fornlämningar, bygger vi även ut modellen på relevanta områden. K-samsök, iom att det är en aggregator, kräver även information om själva posten och dess proveniens, som anges separat och utanför Linked Art modellen.
+
 ## Innehåll
 
 1. [Serialiseringsformat](#1-serialiseringsformat)
@@ -20,8 +24,8 @@ Syftet är att ge en sammanhållen beskrivning av hur information uttrycks i K-s
     - [Identitet för icke-persistenta objekt](#identitet-för-icke-persistenta-objekt)
     - [Referenser till andra objekt](#referenser-till-andra-objekt)
 4. [Minimum Viable Object – obligatoriska attribut för leverans](#4-minimum-viable-object---obligatoriska-attribut-för-leverans)
-    - [Obligatoriska attribut för objekt](#obligatoriska-attribut-för-objekt)
-    - [Rekommenderade attribut för objekt](#rekommenderade-attribut-för-objekt)
+    - [Persistenta objekt](#persistenta-objekt)
+    - [Icke-persistenta objekt](#icke-persistenta-objekt)
     - [Minimum Viable Object för vidareleverans till Europeana](#minimum-viable-object-för-vidareleverans-till-europeana)
 5. [Proveniens](#5-proveniens)
     - [Krav på proveniens](#krav-på-proveniens)
@@ -59,7 +63,7 @@ Vid konsumtion av data från K-samsök kan i framtiden även andra anpassade sva
 
 Rot-JSON-LD objekten ska innehålla både [Linked Arts `@context`](https://linked.art/ns/v1/linked-art.json) och [K-samsöks `@context`](https://kulturarvsdata.se/resurser/linkedart/v1/raa.json). Det betyder att det första fältet i varje rotobjekt alltid ser ut så här: 
 
-```
+```json
 {
     "@context": [
       "https://linked.art/ns/v1/linked-art.json",
@@ -167,7 +171,7 @@ En *referens* är den av Linked Art [definierade](https://linked.art/api/1.0/sha
 
 Nedan exempel visar hur en referens används för att ange att ett objekt ingår i en samling. 
 
-```
+```json
 {
     "id" : "https://kulturarvsdata.se/exem/pel/abc",
     "type" : "HumanMadeObject",    
@@ -183,36 +187,200 @@ Nedan exempel visar hur en referens används för att ange att ett objekt ingår
 
 ## 4. Minimum Viable Object - obligatoriska attribut för leverans
 
-K-samsök har ett antal obligatoriska attribut för objekt för enhetlig hantering av data och för att möjliggöra aggregering till Europeana/det gemensamma europeiska dataområdet för kulturarv och andra dataportaler. 
+K-samsök har ett antal obligatoriska attribut för objekt för enhetlig hantering av data och för att möjliggöra aggregering till Europeana/det gemensamma europeiska dataområdet för kulturarv och andra dataportaler.
 
-### Obligatoriska attribut för objekt
+Där K-samsöks krav skilje sig från de kraven som Linked Art ställer, anges de i *kursiv*.
 
-@@@TODO Obs, listan fortfarande preliminär. 
+### Persistenta objekt
 
-- Title
-- URI 
-- Publisher - partnern som bidrar med objektet
-- DataProvider - partnern som äger datan (ev. samma som utgivare?)
-- Description 
-- Updated - datum när posten uppdaterades
-- Harvested date - autogenereras vid skördning
-- Type 
-- Classification - för Europeana 
-- Rights
-- isShownAt (Link to istutionen) - (auto?)
-- isShownBy (Link to file)
-- edm:provider (K-samsök) - i EDM-mappningen?
-- language
+För följande typer som förekommer som **persistenta objekt**:
 
-### Rekommenderade attribut för objekt
+- Abstrakta objekt (`PropositionalObject`)
+- Aktörer (`Group` eller `Person`)
+- Begrepp (`Type`, `Material`, `Language`, `Currency`, eller `MeasurementUnit`)
+- Digitala objekt (`DigitalObject`)
+- Fysiska objekt (`HumanMadeObject`)
+- Händelser (`Period`, `Event`, eller `Activity`)\*
+- Motiv (`VisualItem`)
+- Platser (`Place`)
+- Samlingar och mängder (`Set`)
+- Texter (`LinguisticObject`)
 
-- Creator
-- Owner - objektets ägare
-- Keywords
-- Inventory number
-- Alternative title
-- isPartOf
-- isNextInSequence
+…gäller följande minimumattribut:
+
+#### Tvingande
+- `@context`
+- `id` (URI)
+- `type`
+- *(Proveniens metadata: länk till källan, CC0, osv)*
+- *`identified_by`* (ett namn/titel, eller id-nr)
+- *För `LinguisticObject`: `language`*†
+- *För `VisualItem` och `LinguisticObject`: `subject_to`* (rättighetsmärkning)
+	- *(om rättighetmärkningen är InC, InC-Edu, eller CC BY \*) `possessed_by`*
+
+
+#### Rekomenderade
+
+- `_label`
+- `classified_as`\*
+- *`is_subject_of`* (description)
+
+\* Obs att även om `classified_as` inte är tvingande hos Linked Art, den är *starkt* rekomenderad, och begränsar värdet med at leverera posten om den saknas. Den är dessutom tvingande, med minst en länk till en godkänd vokabulärpost, om man vill leverera vidare till Europeana. Om en händelse är av klassen `Event`, eller `Activity` och beskriver ett härkomst (till exempel att ett objekt skapas) eller byte av ägarskap, blir `classified_as` tvingande även då, inte bara rekommenderad. 
+
+† Obs att när språket är okänd/oltalkt, attributet är ändå tvingande, men ska ta värdet [aat:300389645](https://vocab.getty.edu/aat/300389645).
+
+### Icke-persistenta objekt
+
+För följande typer som förekommer som **icke-persistenta objekt**:
+
+- Händelser (`Activity`, `Dissolution`, `Death`, `Destruction`, `Encounter`, `Modification`, eller `Activity`)
+- Rättighetsmärkning (`Right`)
+
+…gäller följande minimumattribut:
+
+#### Tvingande
+- `type`
+
+#### Rekomenderade
+
+- `_label`
+- `classified_as`\*
+- `identified_by`
+
+\* Obs att även om `classified_as` inte är tvingande hos Linked Art, den är *starkt* rekomenderad.
+
+---
+
+För följande typer som förekommer som **icke-persistenta objekt**:
+
+- Mått (`Dimension`)
+- Belopp (`MonetaryAmount`)
+
+…gäller följande minimumattribut:
+
+#### Tvingande
+
+- `type`
+- `value`
+- `unit` (för `Dimension`)
+- `currency`  (för `MonetaryAmount`)
+
+#### Rekomenderade
+
+- `_label`
+- `classified_as`\*
+- `identified_by`
+
+\* Obs att även om `classified_as` inte är tvingande hos Linked Art, den är *starkt* rekomenderad.
+
+---
+
+För följande typer som förekommer som **icke-persistenta objekt**:
+
+- Identifierare (`Identifier`)
+- Namn (`Name`)
+- Texter (`LinguisticObject`)
+
+…gäller följande minimumattribut:
+
+#### Tvingande
+
+- `type`
+- `content`
+- *För `Name` och `LinguisticObject`: `language`*†
+
+#### Rekomenderade
+
+- `_label`
+- `classified_as`\*
+- `identified_by`
+
+\* Obs att även om `classified_as` inte är tvingande hos Linked Art, den är *starkt* rekomenderad.
+
+† Obs att när språket är okänd/oltalkt, attributet är ändå tvingande, men ska ta värdet [aat:300389645](https://vocab.getty.edu/aat/300389645).
+
+---
+
+För följande typer som förekommer som **icke-persistenta objekt**:
+
+- Tidspann (`TimeSpan`)
+
+…gäller följande minimumattribut:
+
+#### Tvingande
+
+- `type`
+
+#### Rekomenderade
+
+- `_label`
+- `classified_as`\*
+- `identified_by`
+- `begin_of_the_begin` (ISO8601 date-time)
+- `end_of_the_begin` (ISO8601 date-time)
+- `end_of_the_end` (ISO8601 date-time)
+- `begin_of_the_end` (ISO8601 date-time)
+
+\* Obs att även om `classified_as` inte är tvingande hos Linked Art, den är *starkt* rekomenderad.
+
+### Referenser och länkar.
+
+För följande typer som förekommer som **länkar**:
+
+- Digitala länkar (`VisualItem`, `LinguisticObject`)
+
+…gäller följande minimumattribut:
+
+#### Tvingande
+
+- `type`
+- För `VisualItem`: `digitally_shown_by`
+- För `LinguisticObject`: `digitally_carried_by`
+- *`subject_to`* (rättighetsmärkning)
+	- *(om rättighetmärkningen är InC, InC-Edu, eller CC BY \*) `possessed_by`*
+
+#### Rekomenderade
+
+- För `LinguisticObject`: `language`
+
+---
+
+För följande typer som förekommer som **länkar**:
+
+- Relationer (`AttributeAssignment`)
+
+…gäller följande minimumattribut:
+
+#### Tvingande
+- `type`
+- `assigned`
+
+#### Rekomenderade
+
+- `_label`
+- `classified_as`\*
+- `identified_by`
+
+\* Obs att även om `classified_as` inte är tvingande hos Linked Art, den är *starkt* rekomenderad.
+
+---
+
+ För följande typer som förekommer som **referenser**:
+
+- Referenser till begrepp  (`Type`, `Material`, `Language`, `Currency`, eller `MeasurementUnit`)
+- Övriga Referenser
+
+…gäller följande minimumattribut:
+
+#### Tvingande
+
+- `id` (URI)
+- `type`
+
+#### Rekomenderade
+
+- `_label`
+
 
 ### Minimum Viable Object för vidareleverans till Europeana
 
@@ -288,7 +456,7 @@ Observera att `dateCreated` och `dateModified` beskriver källposten, inte K-sam
 
 Följande exempel visar proveniensen så som datapartnern levererar den, med de obligatoriska fälten och de rekommenderade datumen.
 
-```
+```json
 {
     ✂️ …
     "id" : "https://kulturarvsdata.se/exem/pel/abc",
@@ -315,7 +483,7 @@ Notera att attributnamnen följer [K-samsöks `@context`](https://kulturarvsdata
 
 Efter skördning har RAÄ lagt till `provider`, uttryckt som en [referens](#referenser-till-andra-objekt), och `ingestedAt`. Så här kan samma proveniens se ut i K-samsök. Dessa två fält ska alltså *inte* finnas med i leveransen.
 
-```
+```json
 {
     ✂️ …
     "id" : "https://kulturarvsdata.se/exem/pel/abc",
@@ -348,11 +516,11 @@ Efter skördning har RAÄ lagt till `provider`, uttryckt som en [referens](#refe
 
 URL:n för posten hos källan är obligatoriskt, och anges som en del av proveniensdatat, som värde på egenskapen `url` i fältet `sourceRecord`.
 
-Se även <../krav_gen/RecordProvenance.md>
+Se även [Proveniens](#5-proveniens).
 
 Det är i normalfallet även bra att ange URL:n för källposten i relation till objektet, som Linked Art. Detta anges i så fall som en `LinguisticObject` som objektet är `subject_of`:
 
-```
+```json
 {
     ✂️ …
     "id" : "https://kulturarvsdata.se/exem/pel/abc",
@@ -405,7 +573,7 @@ Har posten haft en eller fler identifierare som av någon anledning blivit ersat
 
 Har objektet redan en aktuell persistent URI, kan detta anges som `equivalent`:
 
-```
+```json
 {
     ✂️ …
     "id" : "https://kulturarvsdata.se/exem/pel/abc",
@@ -458,7 +626,7 @@ All media ska ha en licensmärkning. K-samsök använder [Creative Commons](http
 
 Detta förekommer inte på bäraren – den fysiska boken/bilden eller den digitala filen – utan på den abstrakta nivån för själva informationsobjektet, dvs `LinguisticObject` för text, `VisualItem` (motivet) för bilder, osv. Om man t.ex. har en digital bild med licensen CC BY beskrivs den som bärare för ett motiv, som i sin tur är föremål för (`subject_to`) en rättighet av typen CC BY:
 
-```
+```json
 {
 	✂️…️
 	"id": "https://kulturarvsdata.se/exem/pel/motlic",
@@ -608,6 +776,8 @@ Kulturarvsresurser – och andra företeelser! – kan identifieras av namn elle
 
 Namn ska ha ett tillhörande `language`-attribut som anger språket.
 
+K-samsök ställer krav på, att antingen ett primärt namn eller identifierare *måste* anges med `identified_by` för persistenta objekt. I regel ska bara *ett* primärt namn förekomma per språk.
+
 Se även [kortformer](#2-kortformer): det primära namnet kan anges förenklat med `_primaryName`.
 
 ### Identifierare
@@ -618,6 +788,8 @@ Identifierare funkar på samma sätt som namn, fast primärt icke-lexikala såda
 - `aat:300435704` – systemnummer; ett autogenererat nummer från t.ex. ett samlingsförvaltningssystem
 - `aat:300404621` – lokalt nummer; ett nummer tilldelat av institutionen som är varken accessionsnummer eller systemnummer
 - `aat:300311706` – hyllsignum (call number); en identifierare för var ett objekt är fysiskt placerat i samlingen
+
+K-samsök ställer krav på, att antingen ett primärt namn eller identifierare *måste* anges med `identified_by` för persistenta objekt.
 
 ### Beskrivningar
 
@@ -633,7 +805,7 @@ Identifierare funkar på samma sätt som namn, fast primärt icke-lexikala såda
 
 I följande exempel beskrivs ett föremål som har både ett namn och en identifierare – bägge två som värde för attributet `identified_by` – och en kort beskrivande text på `referred_to_by`. Beskrivningen motsvarar den expanderade formen av kortformen `_description`:
 
-```
+```json
 {
 	"@context": [
 		"https://linked.art/ns/v1/linked-art.json",
@@ -737,7 +909,7 @@ Att ange `classified_as` som pekar till ett begrepp eller en term mha dess URI �
 
 T.ex. om man vill beskriva ett kamfodral med hjälp av termen hos Getty AAT – [aat:300423476](http://vocab.getty.edu/aat/300423476) "comb cases" (kamfodral):
 
-```
+```json
 {
 ✂️…️
 "id": "https://kulturarvsdata.se/exem/pel/kfd",
@@ -759,7 +931,7 @@ Vi rekommenderar i första hand att man använder begrepp som finns med i de rek
 T.ex. om man skulle vilja ange att ett föremål i landskapet är av typen "gärdsgård", begreppet "gärdsgård" finns inte hos Getty AAT eller Network of Terms övriga vokabulärer. Då skulle man istället ange det närmaste överordnade begreppet hos AAT – [aat:300005044](http://vocab.getty.edu/aat/300005044) "fences" (staket) – tillsammans med ett engångsbegrepp för "gärdsgård":
 
 
-```
+```json
 {
 ✂️…️
 "id": "https://kulturarvsdata.se/exem/pel/ggd",
@@ -811,7 +983,7 @@ Har man även en länk till en vokabulärterm som inte förekommer inom Network 
 
 Om man t.ex. publicerar ett eget begrepp för "gärdsgård" skulle man kunna göra som i exemplet ovanför, fast även inkludera URI:n till detta begrepp:
 
-```
+```json
 {
 ✂️…️
 "id": "https://kulturarvsdata.se/exem/pel/ggd",
@@ -952,7 +1124,7 @@ En punkt där K-samsök skiljer sig från Linked Art är plattformens krav på v
 		- KMR-socken
 		- K-samsök-socken
 		- …?
-	- Mera från Arkivet, BeBR… ???
+	- Mera från Arkivet, BeBR… ?
 - DarwinCore (vilka?)
 - FISH:
 	- [Archaeological Sciences](http://purl.org/heritagedata/schemes/560)
@@ -964,6 +1136,8 @@ En punkt där K-samsök skiljer sig från Linked Art är plattformens krav på v
 - [EAGLE](https://www.eagle-network.eu/resources/vocabularies/) (till inskrifter)
 - KulturNav (vilka?)
 - Mappningar mellan ovanstående och Wikidata?
+
+Dessutom kommer det att finnas mappningsförslag från övriga "stora" vokabulärer, såsom t.ex. Outline, mot de hos K-samsök godkända vokabulärer.
 
 ## 10. Beskrivning av dataset
 
