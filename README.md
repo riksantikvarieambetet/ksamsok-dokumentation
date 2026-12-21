@@ -16,7 +16,8 @@ Den tekniska dokumentationen är under utveckling och bör betraktas som en tidi
 |---|---|---|
 | **Informationsförvaltare** eller samlingsansvarig | förstå vad som krävs av er data och hur den ska klassificeras | [Introduktion till informationsmodellen](informationsmodell/introduktion.md) |
 | **Utvecklare** som bygger en export eller mappning | veta exakt hur en post ska se ut i JSON-LD | [Informationsmodell](informationsmodell/informationsmodell.md) |
-| Redan insatt och vill **slå upp** en detalj | hitta krav, attribut eller en term | [Krav på attribut](informationsmodell/informationsmodell.md#4-minimum-viable-object---obligatoriska-attribut-för-leverans), [Komplett referensdiagram](informationsmodell/modeldiagram.md) |
+| **Utvecklare** som bygger tjänsten K-samsök skördar från | hitta skördningsspecifikationen och tillhörande resurser | [Skördnings-API:t](api/index.md) |
+| Redan insatt och vill **slå upp** en detalj | hitta krav, attribut eller en term | [Krav på attribut](informationsmodell/leveranskrav.md#1-minimum-viable-object---obligatoriska-attribut-för-leverans), [Komplett informationsmodell](https://k2.kulturarvsdata.se/resurser/linkedart/v1/model/) |
 
 
 

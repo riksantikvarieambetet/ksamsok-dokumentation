@@ -21,7 +21,7 @@ Följande exempel visar den minimala formen av den digitala proviniensen (`Recor
 }
 ```
 
-Följande exempel visar en rikare form av digitala proviniens. De två rekommenderade (icke-obligatoriska) fälten `dateCreated` och `dateModified` är angivna. Två icke-obligatoriska fält som RAÄ autogenererar vid skördning — `about` och `provider` —  är också angivna, och korrekt uttryckta som [referenser](Terminologi.md#referens).
+Följande exempel visar en rikare form av digitala proviniens. De två rekommenderade (icke-obligatoriska) fälten `dateCreated` och `dateModified` är angivna. Två icke-obligatoriska fält som RAÄ autogenererar vid skördning — `about` och `provider` —  är också angivna, och korrekt uttryckta som [referenser](../postens_uppbyggnad.md#3-referenser-till-andra-objekt).
 
 ```
 {
